@@ -1,0 +1,10 @@
+const CACHE = 'agent-hq-shell-v1.0.2';
+const shell = ['./', './index.html', './style.css', './app.js', './db.js', './orchestrator.js', './backup.js', './manifest.json', './offline.html', './icon.svg', './README.md', './MASTER_AGENT_PROTOCOL.md'];
+const urls = new Set(shell.map(p=>new URL(p,self.registration.scope).href));
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell))));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys()) if(k.startsWith('agent-hq-shell-')&&k!==CACHE) await caches.delete(k); await self.clients.claim()})()));
+self.addEventListener('message',e=>{if(e.data==='ACTIVATE_UPDATE') self.skipWaiting()});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET') return;const u=new URL(e.request.url);u.search='';u.hash='';if(u.origin!==location.origin||!u.href.startsWith(self.registration.scope)) return;
+ if(urls.has(u.href)) e.respondWith(caches.open(CACHE).then(async c=>(await c.match(u.href))||fetch(e.request)));
+ else if(e.request.mode==='navigate') e.respondWith(fetch(e.request).catch(()=>caches.open(CACHE).then(c=>c.match('./offline.html'))));
+});
